@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Registro delle ricariche notturne della Omoda 7 con report PDF condivisibile.">
+<title>Ricariche Omoda 7</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="bolt" aria-hidden="true"></span>
+    <div>
+      <h1>Ricariche</h1>
+      <p id="brandSub">Omoda 7</p>
+    </div>
+  </div>
+  <button id="btnInstall" class="ghost sm" hidden>Installa</button>
+</header>
+
+<main>
+
+  <!-- ============ TAB: RICARICHE ============ -->
+  <section id="view-log" class="view">
+    <div class="cards">
+      <div class="card stat">
+        <span class="label">Questo mese</span>
+        <strong id="mKwh">0 kWh</strong>
+        <span class="sub" id="mSub">0 ricariche · 0 h</span>
+      </div>
+      <div class="card stat">
+        <span class="label">Totale</span>
+        <strong id="tKwh">0 kWh</strong>
+        <span class="sub" id="tSub">0 ricariche · 0 h</span>
+      </div>
+    </div>
+
+    <div id="logList" class="list"></div>
+
+    <div id="logEmpty" class="empty" hidden>
+      <span class="bolt big" aria-hidden="true"></span>
+      <p><b>Nessuna ricarica registrata</b></p>
+      <p class="muted">Tocca il pulsante <b>+</b> in basso per aggiungere la prima ricarica notturna.</p>
+    </div>
+  </section>
+
+  <!-- ============ TAB: REPORT ============ -->
+  <section id="view-report" class="view" hidden>
+    <div class="card">
+      <h2>Periodo</h2>
+      <div class="chips" id="presets">
+        <button class="chip" data-preset="thisMonth">Mese corrente</button>
+        <button class="chip" data-preset="lastMonth">Mese scorso</button>
+        <button class="chip" data-preset="last3">Ultimi 3 mesi</button>
+        <button class="chip" data-preset="thisYear">Anno</button>
+        <button class="chip" data-preset="all">Tutto</button>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span>Dal</span>
+          <input type="date" id="repFrom">
+        </label>
+        <label class="field">
+          <span>Al</span>
+          <input type="date" id="repTo">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Anteprima</h2>
+      <dl class="kv" id="repPreview"></dl>
+    </div>
+
+    <label class="field card">
+      <span>Nota sul report <em>(facoltativa)</em></span>
+      <textarea id="repNote" rows="2" placeholder="Es. Quota energia da rimborsare per il contatore condominiale."></textarea>
+    </label>
+
+    <div class="actions">
+      <button id="btnPdf" class="primary">Genera PDF e condividi</button>
+      <p class="hint" id="pdfHint">Il PDF viene creato sul telefono: funziona anche senza connessione.</p>
+    </div>
+  </section>
+
+  <!-- ============ TAB: IMPOSTAZIONI ============ -->
+  <section id="view-settings" class="view" hidden>
+    <div class="card">
+      <h2>Report</h2>
+      <label class="field">
+        <span>Veicolo</span>
+        <input type="text" id="setVehicle" placeholder="Omoda 7">
+      </label>
+      <label class="field">
+        <span>Intestatario / interno</span>
+        <input type="text" id="setOwner" placeholder="Es. Fabio Pirotta — interno 3">
+      </label>
+      <label class="field">
+        <span>Prezzo energia (€/kWh)</span>
+        <input type="text" id="setPrice" inputmode="decimal" placeholder="Es. 0,25 — lascia vuoto per non mostrare i costi">
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Dati</h2>
+      <p class="muted small">Le ricariche sono salvate solo su questo dispositivo. Fai un backup ogni tanto.</p>
+      <div class="btnrow">
+        <button id="btnExport" class="ghost">Esporta backup</button>
+        <button id="btnImport" class="ghost">Importa backup</button>
+      </div>
+      <button id="btnWipe" class="danger">Cancella tutte le ricariche</button>
+      <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    </div>
+
+    <p class="version">Ricariche Omoda 7 · v1.0 · funziona offline</p>
+  </section>
+
+</main>
+
+<button id="fab" class="fab" aria-label="Aggiungi ricarica">+</button>
+
+<nav class="tabbar">
+  <button class="tab is-active" data-view="log"><span class="ti">▤</span>Ricariche</button>
+  <button class="tab" data-view="report"><span class="ti">▦</span>Report</button>
+  <button class="tab" data-view="settings"><span class="ti">⚙</span>Impostazioni</button>
+</nav>
+
+<!-- ============ SHEET: NUOVA / MODIFICA RICARICA ============ -->
+<div id="sheetBack" class="sheet-back" hidden>
+  <form id="sheet" class="sheet" novalidate>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="sheetTitle">Nuova ricarica</h2>
+
+    <label class="field">
+      <span>Data della ricarica</span>
+      <input type="date" id="fDate" required>
+    </label>
+
+    <label class="field">
+      <span>Ore di ricarica</span>
+      <input type="text" id="fHours" inputmode="decimal" placeholder="Es. 7,5 oppure 7:30" required>
+    </label>
+
+    <label class="field">
+      <span>Energia caricata (kWh)</span>
+      <input type="text" id="fKwh" inputmode="decimal" placeholder="Es. 42,8" required>
+    </label>
+
+    <p id="sheetErr" class="err" hidden></p>
+
+    <div class="btnrow">
+      <button type="button" id="btnCancel" class="ghost">Annulla</button>
+      <button type="submit" class="primary">Salva</button>
+    </div>
+    <button type="button" id="btnDelete" class="danger" hidden>Elimina ricarica</button>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
