@@ -138,6 +138,12 @@
     <div class="grab" aria-hidden="true"></div>
     <h2 id="sheetTitle">Nuova ricarica</h2>
 
+    <button type="button" id="btnPhoto" class="photo">
+      <span class="cam" aria-hidden="true"></span>
+      <span>Leggi dal caricatore<em>Fotografa il display, i numeri li metto io</em></span>
+    </button>
+    <input type="file" id="filePhoto" accept="image/*" capture="environment" hidden>
+
     <label class="field">
       <span>Data della ricarica</span>
       <input type="date" id="fDate" required>
@@ -163,9 +169,35 @@
   </form>
 </div>
 
+<!-- ============ RITAGLIO DELLA FOTO ============ -->
+<div id="cropBack" class="crop-back" hidden>
+  <div class="crop-head">
+    <h2>Inquadra i numeri</h2>
+    <p>Trascina il riquadro sopra <b>durata</b> e <b>kWh</b>. Più stretto è, meglio legge.</p>
+  </div>
+
+  <div class="crop-wrap">
+    <div class="crop-stage" id="cropStage">
+      <img id="cropImg" alt="Foto del display del caricatore">
+      <div class="crop-rect" id="cropRect">
+        <span class="h nw"></span><span class="h ne"></span>
+        <span class="h sw"></span><span class="h se"></span>
+      </div>
+    </div>
+  </div>
+
+  <p id="cropStatus" class="crop-status" hidden></p>
+
+  <div class="btnrow crop-actions">
+    <button type="button" id="cropCancel" class="ghost">Annulla</button>
+    <button type="button" id="cropGo" class="primary">Leggi i numeri</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="pdf.js"></script>
+<script src="ocr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

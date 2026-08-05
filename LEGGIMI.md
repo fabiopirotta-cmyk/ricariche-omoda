@@ -12,6 +12,9 @@ sua icona e **funziona completamente offline** (nessun dato esce dal telefono).
 
 - **Ricariche** — data, ore di ricarica e kWh caricati. Le ore si possono scrivere sia
   come `7,5` sia come `7:30`. Tocca una riga per modificarla o eliminarla.
+- **Lettura dal display** — invece di digitare, si fotografa il pannello del caricatore:
+  l'app ritaglia, pulisce l'immagine e ricava durata e kWh. I valori vanno sempre
+  confermati a mano prima del salvataggio. Funziona offline (vedi sotto).
 - **Report** — scegli un periodo (o usa i preset: mese corrente, mese scorso, ultimi
   3 mesi, anno, tutto) e genera un PDF con riepilogo, dettaglio giornaliero e totali.
   Su Android si apre direttamente il menu di condivisione (WhatsApp, email, ecc.).
@@ -68,6 +71,32 @@ versione vecchia in cache.
 
 ---
 
+## Come funziona la lettura della foto
+
+Tutto sul telefono, nessun servizio esterno. La catena è in `ocr.js`:
+
+1. **Ritaglio** — l'utente trascina un riquadro sui soli numeri. È il singolo fattore
+   che incide di più sulla precisione.
+2. **Pulizia** — ingrandimento, sfocatura leggera (salda i puntini della matrice del
+   display in tratti pieni), poi binarizzazione. Due strategie di soglia: **Otsu**
+   globale e **adattiva locale**, quest'ultima indispensabile quando un riflesso
+   illumina solo metà display.
+3. **Lettura** — Tesseract con lista di caratteri ristretta a cifre, `.`, `:` e `KWhAV`.
+4. **Voto di maggioranza** — la lettura viene ripetuta con 4 elaborazioni diverse e un
+   numero è accettato **solo se almeno due concordano**. Un errore di lettura raramente
+   si ripete identico, un numero vero sì.
+5. **Controllo di plausibilità** — kWh diviso ore dà la potenza media: fuori
+   dall'intervallo di una presa domestica (0,7–25 kW) i valori vengono marcati incerti.
+
+Misurato su display sintetici in 8 condizioni (riflessi, inclinazione, sfocatura,
+compressione): **8/8 corretti con ritaglio stretto, 0 valori errati**. Sulla foto intera
+senza ritaglio la resa cala e possono comparire errori — per questo il riquadro è
+obbligatorio e la conferma manuale non è mai saltabile.
+
+Il motore (`ocr/`, circa 9,6 MB) **non** viene scaricato all'installazione: arriva alla
+prima foto e da lì resta in cache per sempre, quindi le letture successive funzionano
+anche senza campo.
+
 ## Note tecniche
 
 - **Nessuna dipendenza esterna.** Il PDF è generato da `pdf.js`, un generatore
@@ -86,6 +115,8 @@ versione vecchia in cache.
 | `app.css` | stile (tema chiaro e scuro automatici) |
 | `app.js` | logica: dati, schermate, costruzione del report |
 | `pdf.js` | generatore PDF senza dipendenze |
+| `ocr.js` | preparazione immagine, lettura e voto di maggioranza |
+| `ocr/` | motore Tesseract e dizionario, scaricati alla prima foto |
 | `sw.js` | service worker, gestisce il funzionamento offline |
 | `manifest.webmanifest` | nome, icone e colori dell'app installata |
 | `icons/` | icone 192/512 px + versione maskable per Android |

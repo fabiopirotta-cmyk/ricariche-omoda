@@ -196,6 +196,8 @@
     $('fKwh').value = e ? fmt(e.kwh, 2) : '';
     $('btnDelete').hidden = !e;
     $('sheetErr').hidden = true;
+    markRead('fHours', false);
+    markRead('fKwh', false);
     $('sheetBack').hidden = false;
     document.body.style.overflow = 'hidden';
     if (!e) setTimeout(function () { $('fHours').focus(); }, 260);
@@ -256,6 +258,153 @@
     renderLog();
     closeSheet();
     toast('Ricarica eliminata');
+  });
+
+  /* ------------------------------------------- lettura foto del caricatore */
+
+  var photoUrl = null;
+  var rect = { x: 0.06, y: 0.34, w: 0.88, h: 0.28 };
+
+  function markRead(id, on) {
+    $(id).parentNode.classList.toggle('filled', !!on);
+  }
+
+  function applyRect() {
+    var r = $('cropRect').style;
+    r.left = (rect.x * 100) + '%';
+    r.top = (rect.y * 100) + '%';
+    r.width = (rect.w * 100) + '%';
+    r.height = (rect.h * 100) + '%';
+  }
+
+  function fitStage() {
+    var img = $('cropImg'), stage = $('cropStage');
+    var wrap = document.querySelector('.crop-wrap');
+    if (!img.naturalWidth) return;
+    var s = Math.min(wrap.clientWidth / img.naturalWidth, wrap.clientHeight / img.naturalHeight);
+    stage.style.width = Math.round(img.naturalWidth * s) + 'px';
+    stage.style.height = Math.round(img.naturalHeight * s) + 'px';
+  }
+
+  function closeCrop() {
+    $('cropBack').hidden = true;
+    $('cropStatus').hidden = true;
+    if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; }
+  }
+
+  $('btnPhoto').addEventListener('click', function () { $('filePhoto').click(); });
+
+  $('filePhoto').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(f);
+    var img = $('cropImg');
+    img.onload = function () {
+      fitStage();
+      rect = { x: 0.06, y: 0.34, w: 0.88, h: 0.28 };
+      applyRect();
+    };
+    img.onerror = function () { closeCrop(); toast('Foto non leggibile'); };
+    img.src = photoUrl;
+    $('cropStatus').hidden = true;
+    $('cropGo').disabled = false;
+    $('cropBack').hidden = false;
+  });
+
+  window.addEventListener('resize', function () { if (!$('cropBack').hidden) fitStage(); });
+
+  /* --- trascinamento del riquadro --- */
+  (function () {
+    var box = $('cropRect'), drag = null;
+
+    box.addEventListener('pointerdown', function (e) {
+      var mode = e.target.classList.contains('h') ? e.target.classList[1] : 'move';
+      drag = { mode: mode, sx: e.clientX, sy: e.clientY, r: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } };
+      box.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+
+    box.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var stage = $('cropStage');
+      var dx = (e.clientX - drag.sx) / stage.clientWidth;
+      var dy = (e.clientY - drag.sy) / stage.clientHeight;
+      var r = drag.r, m = drag.mode;
+      var nx = r.x, ny = r.y, nw = r.w, nh = r.h;
+
+      if (m === 'move') { nx = r.x + dx; ny = r.y + dy; }
+      else {
+        if (m.charAt(1) === 'w') { nx = r.x + dx; nw = r.w - dx; } else { nw = r.w + dx; }
+        if (m.charAt(0) === 'n') { ny = r.y + dy; nh = r.h - dy; } else { nh = r.h + dy; }
+      }
+      nw = Math.max(0.05, Math.min(1, nw));
+      nh = Math.max(0.05, Math.min(1, nh));
+      rect.x = Math.max(0, Math.min(1 - nw, nx));
+      rect.y = Math.max(0, Math.min(1 - nh, ny));
+      rect.w = nw; rect.h = nh;
+      applyRect();
+    });
+
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      box.addEventListener(ev, function () { drag = null; });
+    });
+  })();
+
+  $('cropCancel').addEventListener('click', closeCrop);
+
+  $('cropGo').addEventListener('click', function () {
+    var img = $('cropImg'), st = $('cropStatus');
+    if (!img.naturalWidth) return;
+
+    var crop = {
+      x: Math.round(rect.x * img.naturalWidth),
+      y: Math.round(rect.y * img.naturalHeight),
+      w: Math.round(rect.w * img.naturalWidth),
+      h: Math.round(rect.h * img.naturalHeight)
+    };
+
+    this.disabled = true;
+    st.hidden = false;
+    st.className = 'crop-status';
+    st.textContent = 'Preparo il lettore…';
+
+    ChargerOCR.read(img, crop, function (msg, p) {
+      st.textContent = msg + (p > 0 && p < 1 ? ' ' + Math.round(p * 100) + '%' : '');
+    }).then(function (res) {
+      $('cropGo').disabled = false;
+
+      var h = res.hours != null ? res.hours : res.hoursMaybe;
+      var k = res.kwh != null ? res.kwh : res.kwhMaybe;
+      if (h == null && k == null) {
+        st.className = 'crop-status err';
+        st.textContent = 'Non ci sono riuscito. Stringi il riquadro sui soli numeri e riprova.';
+        return;
+      }
+
+      // in formato orologio, così il valore è confrontabile a colpo d'occhio
+      // con quello che resta scritto sul display del caricatore
+      if (h != null) {
+        var tot = Math.round(h * 60);
+        $('fHours').value = Math.floor(tot / 60) + ':' + pad(tot % 60);
+        markRead('fHours', true);
+      }
+      if (k != null) { $('fKwh').value = fmt(k, 2); markRead('fKwh', true); }
+      if (!editingId) $('fDate').value = iso(new Date());
+      closeCrop();
+
+      // Un valore letto da una sola elaborazione, o una potenza media fuori
+      // scala, meritano un avviso più deciso della solita conferma.
+      var incerto = res.doubt || res.hoursMaybe != null || res.kwhMaybe != null;
+      if (incerto) toast('Lettura incerta: verifica bene i numeri');
+      else if (h != null && k != null) toast('Letti: controlla prima di salvare');
+      else toast('Letto solo un valore, completa a mano');
+    }).catch(function (err) {
+      $('cropGo').disabled = false;
+      st.className = 'crop-status err';
+      st.textContent = (err && err.message) || 'Lettura non riuscita';
+    });
   });
 
   /* ---------------------------------------------------------- report / PDF */
