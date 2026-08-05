@@ -154,6 +154,10 @@
     $('tKwh').textContent = fmt(tot.kwh, 1) + ' kWh';
     $('tSub').textContent = tot.n + (tot.n === 1 ? ' ricarica' : ' ricariche') + ' · ' + fmtHours(tot.hours);
 
+    // la barra colorata di ogni riga cresce con l'energia della ricarica:
+    // scorrendo la lista si legge il ritmo dei consumi senza leggere i numeri
+    var maxKwh = list.reduce(function (m, e) { return Math.max(m, e.kwh); }, 0) || 1;
+
     var curMonth = null;
     list.forEach(function (e) {
       var key = e.date.slice(0, 7);
@@ -173,6 +177,7 @@
       var row = document.createElement('button');
       row.className = 'item';
       row.type = 'button';
+      row.style.setProperty('--lv', (e.kwh / maxKwh).toFixed(3));
       row.innerHTML =
         '<span class="day"><b>' + d2.getDate() + '</b><span>' + MESI_AB[d2.getMonth()] + '</span></span>' +
         '<span class="main"><b>' + fmt(e.kwh, 2) + ' kWh</b>' +

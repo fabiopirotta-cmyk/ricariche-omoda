@@ -1,5 +1,5 @@
 /* Service worker: rende l'app utilizzabile completamente offline. */
-const CACHE = 'omoda7-v2';
+const CACHE = 'omoda7-v3';
 
 // Il motore OCR (circa 9 MB) NON sta qui: viene scaricato solo alla prima
 // lettura di una foto e da quel momento resta in cache come tutto il resto.

@@ -97,6 +97,37 @@ Il motore (`ocr/`, circa 9,6 MB) **non** viene scaricato all'installazione: arri
 prima foto e da lì resta in cache per sempre, quindi le letture successive funzionano
 anche senza campo.
 
+## Impostazione grafica
+
+Ispirata alla campagna **"Everything is Essential"** (Uncommon Creative Studio) e alla
+filosofia **"Art in Motion"** del marchio: non fantascienza fredda ma **massimalismo
+sensoriale** — accumulo invece di riduzione, colore stratificato invece di un accento
+solo, movimento lento e ripetibile in stile ASMR.
+
+- **Luce ambientale** — tre aloni colorati che derivano lentamente sullo sfondo,
+  rimando alle 256 modalità di luce dell'abitacolo. Si fermano con
+  `prefers-reduced-motion`.
+- **Sequenza cromatica** viola → magenta → ciano → verde, usata sui numeri grandi,
+  sui bordi e sulle barre.
+- **Barra di accumulo** — ogni riga della lista ha una barretta la cui altezza e
+  intensità crescono con i kWh: scorrendo si legge il ritmo dei consumi senza leggere
+  le cifre.
+- **Vetro stratificato** — superfici traslucide con sfocatura, invece di riquadri pieni.
+
+### Il colore non passa mai davanti alla leggibilità
+
+L'app si usa di notte, in garage. Ogni accostamento è stato misurato, non scelto a occhio:
+
+| | Rapporto | Soglia |
+|---|---|---|
+| Testo principale su fondo | 17,9:1 | 7:1 |
+| Testo secondario su fondo | 7,2:1 | 4,5:1 |
+
+Il gradiente chiaro **non** può reggere testo bianco: sul ciano e sul verde scende a
+1,7:1. Per questo esiste `--iris-deep` (`#7150F2 → #CF3E7F`), verificato punto per punto
+lungo tutto il percorso, usato su pulsanti pieni, chip attivi e FAB. Il gradiente chiaro
+resta per usi decorativi e per il testo ritagliato, dove il fondo è scuro.
+
 ## Note tecniche
 
 - **Nessuna dipendenza esterna.** Il PDF è generato da `pdf.js`, un generatore
